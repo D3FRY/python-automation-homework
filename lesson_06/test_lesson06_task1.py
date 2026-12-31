@@ -4,26 +4,19 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 
-DYNAMIC_LOADING_URL = (
-    "https://the-internet.herokuapp.com/dynamic_loading/2"
-)
-
-
-def test_dynamic_loading():
-    driver = webdriver.Chrome()
-    try:
-        driver.get(DYNAMIC_LOADING_URL)
-
-        start_button = WebDriverWait(driver, 10).until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, "#start button"))
-        )
-        start_button.click()
-
-        hello_world = WebDriverWait(driver, 15).until(
-            EC.visibility_of_element_located((By.CSS_SELECTOR, "#finish h4"))
-        )
-        driver.save_screenshot("dynamic_loading.png")
-
-        assert hello_world.text == "Hello World!"
-    finally:
-        driver.quit()
+def test_dynamic_loading(tmp_path):
+    """Проверить результат динамической загрузки и сохранить снимок."""
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--window-size=1440,900")
+    with webdriver.Chrome(options=options) as driver:
+        driver.get("https://the-internet.herokuapp.com/dynamic_loading/2")
+        wait = WebDriverWait(driver, 30)
+        start = (By.CSS_SELECTOR, "#start button")
+        wait.until(EC.element_to_be_clickable(start)).click()
+        result = (By.CSS_SELECTOR, "#finish h4")
+        wait.until(EC.visibility_of_element_located(result))
+        wait.until(EC.text_to_be_present_in_element(result, "Hello World!"))
+        screenshot = tmp_path / "dynamic_loading.png"
+        assert driver.save_screenshot(str(screenshot))
+        assert driver.find_element(*result).text == "Hello World!"
